@@ -28,11 +28,12 @@ typedef struct kresult {
 // helper macro for digging out our struct
 #define KDTREEP                  \
     struct kdtree_data *kdtreep; \
-    Data_Get_Struct(kdtree, struct kdtree_data, kdtreep);
+    TypedData_Get_Struct(kdtree, struct kdtree_data, &kdtree_type, kdtreep);
 
 // kdtree public methods
 static VALUE kdtree_alloc(VALUE klass);
-static void kdtree_free(struct kdtree_data *kdtreep);
+static void kdtree_free(void *ptr);
+static const rb_data_type_t kdtree_type = {"kdtree", {0, kdtree_free, 0}, 0, 0, 0};
 static VALUE kdtree_initialize(VALUE kdtree, VALUE points);
 static VALUE kdtree_nearest(VALUE kdtree, VALUE x, VALUE y);
 static VALUE kdtree_nearestk(VALUE kdtree, VALUE x, VALUE y, VALUE k);
@@ -61,12 +62,13 @@ static ID id_read, id_write, id_binmode;
 
 static VALUE kdtree_alloc(VALUE klass) {
     struct kdtree_data *kdtreep;
-    VALUE obj = Data_Make_Struct(klass, struct kdtree_data, 0, kdtree_free, kdtreep);
+    VALUE obj = TypedData_Make_Struct(klass, struct kdtree_data, &kdtree_type, kdtreep);
     kdtreep->root = -1;
     return obj;
 }
 
-static void kdtree_free(struct kdtree_data *kdtreep) {
+static void kdtree_free(void *ptr) {
+    struct kdtree_data *kdtreep = ptr;
     if (kdtreep) {
         free(kdtreep->nodes);
     }
